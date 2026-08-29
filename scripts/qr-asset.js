@@ -1,17 +1,16 @@
 /**
- * Writes the lobby QR to docs/Assets/ as real files, and proves each one
- * decodes back to the URL it is supposed to encode.
+ * Writes RCC's QR codes to docs/Assets/ and proves each one decodes back to
+ * the URL it is supposed to encode.
  *
  *   npm run qr
  *
- * Two formats because they have different jobs:
- *   .svg — vector. Use this for anything printed. Scales to a banner with no
+ * Two formats per code, because they have different jobs:
+ *   .svg — vector. Use for anything printed. Scales to a banner without
  *          softening, which matters: a blurred QR module is an unreadable QR.
- *   .png — 2048px raster, for Canva / Google Docs / a text message to whoever
- *          is making the sign.
+ *   .png — 2048px raster, for Canva / Docs / texting to whoever prints it.
  *
- * The QR encodes ONLY the URL (Arrival PRD §27), never the phone number, so
- * the arrival line can change without reprinting anything.
+ * The arrival QR encodes ONLY a URL (Arrival PRD §27), never the phone
+ * number, so the arrival line can change without reprinting anything.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -21,54 +20,90 @@ const jsQR = require("jsqr").default ?? require("jsqr");
 
 require("dotenv").config({ path: ".env.local" });
 
-const URL_TARGET = process.env.RCC_ARRIVE_URL || "https://rinocrestclub.com/arrive";
 const OUT = path.join(process.cwd(), "docs", "Assets");
-const BASE = "rcc-arrival-qr";
 
-// Forest on white. High contrast and a white quiet zone scan far more
+const TARGETS = [
+  {
+    file: "rcc-arrival-qr",
+    label: "ARRIVAL — lobby door + elevator",
+    url: process.env.RCC_ARRIVE_URL || "https://rinocrestclub.com/arrive",
+  },
+  {
+    // On-site only. PRD §12 keeps pricing off the landing page; this is a
+    // table card at the event, not a web page, so there's no conflict.
+    //
+    // No fallback on purpose. This repo is public, and a payment handle in
+    // committed source — or in a committed QR, which is just an encoded
+    // string — is an open invitation to impersonation and scam DMs. It comes
+    // from .env.local (git-ignored) or it doesn't get generated. The output
+    // files are git-ignored for the same reason.
+    file: "rcc-snacks-qr",
+    label: "SNACKS / CAMP PASS — on-site payment",
+    url: process.env.RCC_PAYMENT_URL,
+    optional: true,
+  },
+];
+
+// Forest on white. High contrast with a white quiet zone scans far more
 // reliably than brand-colour-on-brand-colour under bad lobby lighting.
 const OPTS = {
-  errorCorrectionLevel: "H", // survives a scuff, a thumbprint, tape over a corner
+  errorCorrectionLevel: "H", // survives a scuff, a thumbprint, tape on a corner
   margin: 2,
   color: { dark: "#082D20", light: "#FFFFFF" },
 };
 
+/** Decode an artifact at sizes a phone camera actually resolves from. */
+async function proves(file, expected) {
+  const buf = fs.readFileSync(path.join(OUT, file));
+  const results = [];
+  for (const width of [1024, 400, 200, 140]) {
+    const { data, info } = await sharp(buf)
+      .resize(width, width, { fit: "contain", background: "#fff" })
+      .flatten({ background: "#fff" })
+      .raw()
+      .ensureAlpha()
+      .toBuffer({ resolveWithObject: true });
+    const got = jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data;
+    results.push({ width, ok: got === expected, got });
+  }
+  return results;
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-
-  const svg = await QRCode.toString(URL_TARGET, { ...OPTS, type: "svg", width: 1024 });
-  fs.writeFileSync(path.join(OUT, `${BASE}.svg`), svg, "utf8");
-
-  await QRCode.toFile(path.join(OUT, `${BASE}.png`), URL_TARGET, { ...OPTS, width: 2048 });
-
-  console.log(`RCC // ARRIVAL QR\n\nencodes: ${URL_TARGET}\n`);
-
-  // Decode every artifact we just wrote, at sizes a phone camera actually
-  // resolves from across a lobby.
   let failed = false;
-  for (const file of [`${BASE}.svg`, `${BASE}.png`]) {
-    const buf = fs.readFileSync(path.join(OUT, file));
-    for (const width of [1024, 400, 200, 140]) {
-      const { data, info } = await sharp(buf)
-        .resize(width, width, { fit: "contain", background: "#fff" })
-        .flatten({ background: "#fff" })
-        .raw()
-        .ensureAlpha()
-        .toBuffer({ resolveWithObject: true });
-      const got = jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data;
-      const ok = got === URL_TARGET;
-      if (!ok) failed = true;
-      console.log(`  ${file.padEnd(20)} ${String(width).padStart(4)}px  ${ok ? "OK" : `FAIL → ${got ?? "<no read>"}`}`);
-    }
-  }
 
-  const stat = (f) => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(1);
-  console.log(`\nwrote docs/Assets/${BASE}.svg (${stat(`${BASE}.svg`)} KB)`);
-  console.log(`wrote docs/Assets/${BASE}.png (${stat(`${BASE}.png`)} KB)`);
+  console.log("RCC // QR CODES\n");
+
+  for (const t of TARGETS) {
+    if (!t.url) {
+      console.log(`${t.label}\n  skipped — set RCC_PAYMENT_URL in .env.local\n`);
+      continue;
+    }
+    const svg = await QRCode.toString(t.url, { ...OPTS, type: "svg", width: 1024 });
+    fs.writeFileSync(path.join(OUT, `${t.file}.svg`), svg, "utf8");
+    await QRCode.toFile(path.join(OUT, `${t.file}.png`), t.url, { ...OPTS, width: 2048 });
+
+    console.log(`${t.label}\n  encodes: ${t.url}`);
+    for (const ext of ["svg", "png"]) {
+      const name = `${t.file}.${ext}`;
+      const kb = (fs.statSync(path.join(OUT, name)).size / 1024).toFixed(1);
+      const checks = await proves(name, t.url);
+      const bad = checks.filter((c) => !c.ok);
+      if (bad.length) failed = true;
+      console.log(
+        `  ${name.padEnd(22)} ${String(kb).padStart(7)} KB  ` +
+          (bad.length
+            ? `FAIL @ ${bad.map((b) => b.width + "px").join(", ")} → ${bad[0].got ?? "<no read>"}`
+            : `OK @ ${checks.map((c) => c.width + "px").join(", ")}`),
+      );
+    }
+    console.log();
+  }
 
   if (failed) {
-    console.error("\nAt least one artifact did not decode. Do not print it.");
+    console.error("At least one artifact did not decode. Do not print it.");
     process.exit(1);
   }
-  console.log("\nAll artifacts decode correctly.");
+  console.log("All artifacts decode correctly.");
 })();
