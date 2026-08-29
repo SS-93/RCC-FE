@@ -50,12 +50,18 @@ const TABLES = ["rsvps", "members", "tracks", "arrivals"];
 
   let failed = false;
   for (const table of TABLES) {
-    const { count, error } = await supabase
+    // A `head: true` count against a MISSING table returns {count: null,
+    // error: null} — no error to check. This script existed to catch silent
+    // misconfiguration and briefly had exactly that bug, reporting "live and
+    // durable" against a database with no tables in it. So: issue a real
+    // read, and treat a null count as failure even when error is null.
+    const { data, count, error } = await supabase
       .from(table)
-      .select("id", { count: "exact", head: true });
-    if (error) {
+      .select("id", { count: "exact" })
+      .limit(1);
+    if (error || count === null || data === null) {
       // The overwhelmingly likely cause is that the migration hasn't run.
-      console.log(`  ${table.padEnd(10)} ✗  ${error.message}`);
+      console.log(`  ${table.padEnd(10)} ✗  ${error?.message ?? "table not found (no rows, no count)"}`);
       failed = true;
     } else {
       console.log(`  ${table.padEnd(10)} ${count ?? 0} rows`);
