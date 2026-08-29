@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useId, useState } from "react";
 import {
   ARRIVAL_MESSAGE,
+  arrivalBody,
   formatArrivalPhone,
   smsHref,
   telHref,
 } from "@/lib/arrival/link";
+import { rememberGuestName } from "@/lib/arrival/guest";
 import { track } from "@/lib/analytics";
+import { ArrowButton } from "./arrow-nav";
 import { Crest } from "./crest";
 
 /**
@@ -24,18 +28,43 @@ import { Crest } from "./crest";
  * to happen here, on the page, the moment the guest hands off to Messages.
  * Note the copy below never claims we *received* anything — we can't know
  * that. It confirms the handoff and tells them what to do next.
+ *
+ * The name field is OPTIONAL and stays optional. It exists so the runner has
+ * someone to ask for, but the original two-tap, zero-typing path has to
+ * survive for a guest who is in a hurry or holding a drink — so an empty name
+ * sends the original message unchanged.
  */
 export function ArrivalScreen({ phone }: { phone: string }) {
   const [handedOff, setHandedOff] = useState(false);
+  const [name, setName] = useState("");
+  const nameId = useId();
 
   useEffect(() => {
     track("arrival_page_view");
   }, []);
 
+  /** Greeting uses the name as typed; only the SMS body is uppercased. */
+  const firstName = name.trim().split(/\s+/)[0] ?? "";
+
   return (
     <main className="relative flex min-h-svh flex-col justify-between px-6 py-7 sm:px-10 sm:py-10">
+      {/* --- Back to the site -------------------------------------------
+          A plain link to "/" rather than router.back(): most guests reach
+          this page by scanning a lobby QR, so there is no history entry to
+          go back to. */}
+      <Link
+        href="/"
+        onClick={() => track("arrival_back_clicked")}
+        className="voice-operational group absolute top-7 left-6 inline-flex items-center gap-2 text-[0.58rem] text-cream-dim/55 transition-colors duration-500 hover:text-cream sm:top-10 sm:left-10"
+      >
+        <span className="inline-block transition-transform duration-500 group-hover:-translate-x-1">
+          &larr;
+        </span>
+        Back
+      </Link>
+
       {/* --- Crest + event ------------------------------------------------ */}
-      <header className="flex flex-col items-center">
+      <header className="flex flex-col items-center pt-6">
         <div className="arrive-in" style={{ ["--arrive-delay" as string]: "0s" }}>
           <Crest className="w-14 sm:w-20" size={96} priority sweep sweepDelay="0.6s" />
         </div>
@@ -56,7 +85,12 @@ export function ArrivalScreen({ phone }: { phone: string }) {
       {/* --- The operational middle --------------------------------------- */}
       <div className="flex flex-1 flex-col justify-center py-6">
         {handedOff ? (
-          <HandedOff phone={phone} onRetry={() => setHandedOff(false)} />
+          <HandedOff
+            phone={phone}
+            name={name}
+            firstName={firstName}
+            onRetry={() => setHandedOff(false)}
+          />
         ) : (
           <Waiting />
         )}
@@ -65,9 +99,36 @@ export function ArrivalScreen({ phone }: { phone: string }) {
       {/* --- Actions ------------------------------------------------------ */}
       <div className="flex flex-col items-stretch gap-5">
         {!handedOff && (
+          <div
+            className="arrive-in field-rule space-y-2"
+            style={{ ["--arrive-delay" as string]: "0.5s" }}
+          >
+            <label
+              htmlFor={nameId}
+              className="voice-operational block text-[0.55rem] text-sage"
+            >
+              Your name
+              <span className="text-cream-dim/45"> — optional</span>
+            </label>
+            <input
+              id={nameId}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="given-name"
+              autoCapitalize="words"
+              enterKeyHint="done"
+              maxLength={40}
+              placeholder="So we know who to ask for"
+              className="font-operational min-h-14 w-full border-0 border-b border-gold/35 bg-transparent px-0 py-2 text-base tracking-wide text-cream transition-colors duration-500 placeholder:text-cream-dim/35 focus:border-gold focus:outline-none"
+            />
+          </div>
+        )}
+
+        {!handedOff && (
           <a
-            href={smsHref(phone)}
+            href={smsHref(phone, arrivalBody(name))}
             onClick={() => {
+              rememberGuestName(name);
               track("arrival_text_clicked");
               setHandedOff(true);
             }}
@@ -149,20 +210,35 @@ function Waiting() {
  *
  * The retry path stays open because a `sms:` link can be refused silently —
  * an iPad without a SIM, a locked-down handset, a browser-in-app webview.
+ *
+ * This is also the one genuinely idle moment in the whole experience — the
+ * guest is standing by an elevator with nothing to do — so it is where the
+ * club ask lives. The name they just typed is carried over in sessionStorage,
+ * so the form on the other end is one field, not five.
  */
-function HandedOff({ phone, onRetry }: { phone: string; onRetry: () => void }) {
+function HandedOff({
+  phone,
+  name,
+  firstName,
+  onRetry,
+}: {
+  phone: string;
+  name: string;
+  firstName: string;
+  onRetry: () => void;
+}) {
   return (
     <div className="text-center" aria-live="polite">
-      <p className="voice-operational text-[0.6rem] text-gold">
-        Message ready
-      </p>
+      <p className="voice-operational text-[0.6rem] text-gold">Message ready</p>
 
       <h2 className="voice-ceremonial mt-5 text-3xl text-cream sm:text-4xl">
         SEND IT AND STAY PUT.
       </h2>
 
       <p className="voice-human mt-6 text-lg text-cream-dim">
-        Someone from RCC is coming down to meet you.
+        {firstName
+          ? `We\u2019re coming down for you, ${firstName}.`
+          : "Someone from RCC is coming down to meet you."}
       </p>
 
       <p className="voice-operational mx-auto mt-6 max-w-xs text-[0.65rem] leading-loose text-cream">
@@ -171,18 +247,45 @@ function HandedOff({ phone, onRetry }: { phone: string; onRetry: () => void }) {
 
       <span className="mx-auto mt-8 block h-px w-full max-w-32 bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
 
-      <button
-        type="button"
-        onClick={onRetry}
-        className="voice-operational mt-8 min-h-12 border-b border-gold/40 px-2 pb-1 text-[0.62rem] text-gold transition-colors duration-500 active:text-gold-light"
-      >
-        Messages didn&rsquo;t open &mdash; try again
-      </button>
+      {/* --- The waiting-room ask --------------------------------------- */}
+      <div className="mx-auto mt-8 max-w-xs">
+        <p className="voice-operational text-[0.55rem] text-gold">
+          While you wait
+        </p>
+        <p className="voice-human mt-3 text-base leading-relaxed text-cream-dim">
+          The next one won&rsquo;t be announced publicly.
+        </p>
+        <Link
+          href="/#rsvp"
+          onClick={() => track("arrival_join_clicked")}
+          className="voice-operational group mt-5 inline-flex items-center gap-2 border-b border-gold/40 pb-1 text-[0.62rem] text-gold transition-all duration-700 hover:border-gold hover:tracking-[0.28em] hover:text-gold-light"
+        >
+          Join the club
+          <span className="inline-block transition-transform duration-700 group-hover:translate-x-1">
+            &rarr;
+          </span>
+        </Link>
+        {name.trim() && (
+          <p className="voice-operational mt-3 text-[0.5rem] text-cream-dim/45">
+            We&rsquo;ll bring your name with you.
+          </p>
+        )}
+      </div>
+
+      {/* --- Back / retry ----------------------------------------------- */}
+      <div className="mt-10 flex justify-center">
+        <ArrowButton
+          direction="back"
+          onClick={onRetry}
+          className="text-cream-dim/60 hover:text-cream-dim"
+        >
+          Messages didn&rsquo;t open &mdash; go back
+        </ArrowButton>
+      </div>
 
       {/* If the SMS app never opened, the guest can send it by hand. */}
       <p className="voice-operational mt-7 text-[0.55rem] leading-relaxed text-cream-dim/50">
-        Or text &ldquo;{ARRIVAL_MESSAGE}&rdquo; to{" "}
-        {formatArrivalPhone(phone)}
+        Or text &ldquo;{ARRIVAL_MESSAGE}&rdquo; to {formatArrivalPhone(phone)}
       </p>
     </div>
   );

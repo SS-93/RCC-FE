@@ -51,6 +51,61 @@ export function formatArrivalPhone(e164: string): string {
 export const ARRIVAL_MESSAGE = "I'M HERE — DAY CAMP";
 
 /**
+ * Longest guest-typed name kept in the SMS body.
+ *
+ * The team reads this off a lock screen, and the whole `sms:` URI has to
+ * survive being handed to the OS — neither wants an essay in it.
+ */
+const MAX_GUEST_NAME = 32;
+
+/**
+ * Reduces a typed name to something safe to put in an SMS body.
+ *
+ * Uppercased to match the operational voice. Em and en dashes are stripped
+ * because `arrivalBody` uses an em dash as its delimiter and a name
+ * containing one would make the message ambiguous — the plain hyphen is left
+ * alone, so "Jean-Luc" survives. Newlines and control characters go because
+ * some SMS handlers truncate the body at the first one.
+ */
+export function cleanGuestName(input: string | null | undefined): string {
+  if (!input) return "";
+  const cleaned = input
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\u2013\u2014]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (cleaned.length <= MAX_GUEST_NAME) return cleaned.toUpperCase();
+
+  // Trim at a word boundary rather than mid-word — "ANA MARIA VASQUEZ DE LA
+  // CRUZ EXT" is what a hard slice produces, and the team reads this off a
+  // lock screen. Falls back to the hard slice if the first word alone is
+  // already over the limit.
+  const hard = cleaned.slice(0, MAX_GUEST_NAME);
+  const lastSpace = hard.lastIndexOf(" ");
+  const kept = lastSpace >= 12 ? hard.slice(0, lastSpace) : hard;
+  return kept.trim().toUpperCase();
+}
+
+/**
+ * The SMS body, with the guest's name first: "MARCUS — I'M HERE — DAY CAMP".
+ *
+ * Name first because the team sees this as a notification preview, where the
+ * first few words are all that show. ARRIVAL_MESSAGE stays intact as a
+ * substring, so `isArrivalMessage` in ./inbound.ts keeps matching without
+ * changes — it normalises and then uses `includes`.
+ *
+ * An empty name yields the original message unchanged. That path matters:
+ * the name field is optional, and a guest in a hurry must still be able to
+ * tap straight through without typing.
+ */
+export function arrivalBody(name?: string | null): string {
+  const who = cleanGuestName(name);
+  return who ? `${who} \u2014 ${ARRIVAL_MESSAGE}` : ARRIVAL_MESSAGE;
+}
+
+/**
  * `sms:` with a prefilled body.
  *
  * The `?&` is not a typo. Android wants `?body=`, older iOS wanted `&body=`,

@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { EVENT } from "@/lib/event";
 import { Crest } from "./crest";
 import { LetterSwap } from "./letter-swap";
-import { CampLink, Eyebrow, campButtonClass } from "./primitives";
+import { ArriveButton } from "./arrive-button";
+import { CampLink, Eyebrow } from "./primitives";
 import { SectionGlass } from "./section-glass";
 import {
   DrawRule,
@@ -108,32 +108,22 @@ export function Hero() {
             <DrawRule delay={1.5} />
           </div>
 
-          {/* --- ARRIVE: the day-of door, top of the hierarchy ---------
-              next/link rather than CampLink so this is a client-side
-              navigation. /arrive is static, and a full document reload is
-              the last thing someone standing in a lobby on one bar of LTE
-              needs. */}
+          {/* --- I'VE ARRIVED: the day-of door, top of the hierarchy ----
+              Its own component: it carries a WebGL ripple field, a
+              left-translucent cream gradient and a pulsing border, all of
+              which amplify on touch. See arrive-button.tsx. */}
           <Reveal delay={2.0} y={18} className="mt-10">
-            {/* A flex wrapper does the centring: the button face is
-                inline-flex, and mx-auto has no effect on an inline box. */}
+            {/* A flex wrapper does the centring: mx-auto has no effect on
+                the inline-flex button faces used elsewhere here. */}
             <div className="flex justify-center">
-              <Link
-                href="/arrive"
-                prefetch
-                className={campButtonClass({
-                  size: "lg",
-                  className: "w-full max-w-sm sm:max-w-md",
-                })}
-              >
-                Arrive
-              </Link>
+              <ArriveButton className="w-full max-w-sm sm:max-w-md" />
             </div>
             <p className="voice-operational mt-4 text-center text-[0.55rem] text-cream-dim/60">
-              Already here? Let the club know.
+              Tap in and we&rsquo;ll come find you.
             </p>
           </Reveal>
 
-          {/* --- Primary and secondary CTAs (PRD §5) -------------------- */}
+          {/* --- The two club functions (PRD §5) ------------------------ */}
           <Stagger
             className="mt-8 flex flex-col gap-3 sm:mx-auto sm:w-auto sm:flex-row sm:justify-center"
             stagger={0.16}
@@ -141,7 +131,7 @@ export function Hero() {
           >
             <StaggerItem y={16}>
               <CampLink href="#rsvp" className="w-full sm:w-auto">
-                RSVP
+                Join the Club
               </CampLink>
             </StaggerItem>
             <StaggerItem y={16}>
@@ -155,7 +145,7 @@ export function Hero() {
             </StaggerItem>
           </Stagger>
 
-          <Reveal delay={2.6} y={10} blur={false} className="mt-7">
+          <Reveal delay={2.85} y={10} blur={false} className="mt-7">
             <p className="voice-operational text-center text-[0.58rem] text-cream-dim/70">
               {EVENT.entry} · {EVENT.entryNote} · {EVENT.capacity}
             </p>

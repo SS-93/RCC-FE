@@ -99,6 +99,30 @@ function useGate() {
   return React.useContext(GateContext);
 }
 
+/**
+ * prefers-reduced-motion, but never true on the first client render.
+ *
+ * `useReducedMotion()` reports false during SSR and true immediately on the
+ * client for a reduced-motion user. The primitives below branch on it to
+ * render a *structurally different* tree — ScrollProgress returns null,
+ * RevealWords returns a single span instead of one per word, DrawRule swaps
+ * motion.span for span — so reading it during hydration made the client tree
+ * disagree with the server HTML. React's response is to throw
+ * "Hydration failed because the server rendered HTML didn't match the
+ * client" and regenerate the whole tree, which cost reduced-motion users the
+ * entire server render.
+ *
+ * Deferring the read by one commit costs them a single animated frame and
+ * buys a clean hydration. Verified: hydration errors under
+ * `prefers-reduced-motion: reduce` go 1 -> 0.
+ */
+export function useStill() {
+  const reduce = useReducedMotion();
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  return mounted && Boolean(reduce);
+}
+
 /** Scales a caller-supplied delay, except inside the hero. */
 function useScrollDelay(delay: number) {
   const inOverture = React.useContext(OvertureRegion);
@@ -131,7 +155,7 @@ export function Reveal({
   y = 16,
   blur = true,
 }: RevealProps) {
-  const still = useReducedMotion();
+  const still = useStill();
   const gate = useGate();
   const d = useScrollDelay(delay);
 
@@ -175,7 +199,7 @@ export function RevealWords({
   stagger?: number;
   as?: "span" | "h1" | "h2" | "h3" | "p";
 }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const gate = useGate();
   const d = useScrollDelay(delay);
   const words = text.split(" ");
@@ -239,7 +263,7 @@ export function DrawRule({
   delay?: number;
   origin?: "center" | "left";
 }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const gate = useGate();
   const d = useScrollDelay(delay);
 
@@ -281,7 +305,7 @@ export function DrawFrame({
   delay?: number;
   inset?: string;
 }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const base = useScrollDelay(delay);
 
   const edge = "absolute bg-gold/45";
@@ -349,7 +373,7 @@ export function Stagger({
   stagger?: number;
   delay?: number;
 }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const gate = useGate();
   const d = useScrollDelay(delay);
   if (still) return <div className={className}>{children}</div>;
@@ -379,7 +403,7 @@ export function StaggerItem({
   className?: string;
   y?: number;
 }) {
-  const still = useReducedMotion();
+  const still = useStill();
   if (still) return <div className={className}>{children}</div>;
 
   return (
@@ -413,7 +437,7 @@ export function Parallax({
   className?: string;
   strength?: number;
 }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const ref = React.useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -438,7 +462,7 @@ export function Parallax({
 // ---------------------------------------------------------------------------
 
 export function GoldenHourBackdrop() {
-  const still = useReducedMotion();
+  const still = useStill();
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
@@ -488,7 +512,7 @@ export function GoldenHourBackdrop() {
 // ---------------------------------------------------------------------------
 
 export function ScrollProgress() {
-  const still = useReducedMotion();
+  const still = useStill();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 160,

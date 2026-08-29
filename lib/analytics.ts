@@ -18,7 +18,9 @@ type ArrivalEvent =
   | "arrival_call_clicked"
   | "arrival_sms_received"
   | "arrival_ack_sent"
-  | "arrival_created";
+  | "arrival_created"
+  | "arrival_back_clicked"
+  | "arrival_join_clicked";
 
 declare global {
   interface Window {

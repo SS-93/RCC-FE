@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useStill } from "./motion";
 
 /**
  * Ambient rooftop footage behind the hero.
@@ -12,7 +13,7 @@ import { motion, useReducedMotion } from "motion/react";
  * next, on a ceremonial cadence.
  */
 export function VideoBackdrop({ sources }: { sources: string[] }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const [index, setIndex] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
 

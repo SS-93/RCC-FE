@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { readGuestName } from "@/lib/arrival/guest";
 import { DISCIPLINES } from "@/lib/event";
 import { ArrowLink, ArrowNav } from "./arrow-nav";
 import { CampButton, Eyebrow } from "./primitives";
@@ -16,14 +17,45 @@ type Result =
   | { kind: "error"; message: string; field?: string };
 
 /**
- * PRD §6. Because capacity is controlled, the confirmation reads
- * "REQUEST RECEIVED." rather than "YOU'RE ON THE LIST." — submitting is not
- * admission. The form → confirmation handoff is a crossfade, so the state
- * change feels like a stamp landing rather than a page swap.
+ * Membership capture — reframed from the original PRD §6 RSVP.
+ *
+ * Day Camp ticketing moved to Eventbrite, so this form is no longer the door
+ * list and no longer gates admission. Its job now is standing interest: hear
+ * about what the club does next. Hence "YOU'RE ON THE LIST." rather than the
+ * old "REQUEST RECEIVED.", no guest count, and no capacity language.
+ *
+ * Still POSTs /api/rsvp into the `rsvps` table — the discipline and mobile
+ * capture is worth keeping, and the endpoint contract is unchanged. The
+ * separate ◆ Join RCC panel at the foot of the page is a different thing
+ * writing to `members`; see join-rcc.tsx.
+ *
+ * The form → confirmation handoff is a crossfade, so the state change feels
+ * like a stamp landing rather than a page swap.
  */
 export function Rsvp() {
   const [result, setResult] = useState<Result>({ kind: "idle" });
   const formId = useId();
+
+  /**
+   * Carried over from /arrive when the guest typed a name in the lobby, so
+   * the ask here is one field instead of two.
+   *
+   * Read in an effect rather than a lazy useState initialiser: sessionStorage
+   * does not exist during SSR, so initialising from it would make the first
+   * client render disagree with the server HTML and blow up hydration. The
+   * field is controlled so it can still fill in after mount — a defaultValue
+   * would be ignored by then.
+   */
+  const [name, setName] = useState("");
+  const [carriedOver, setCarriedOver] = useState(false);
+
+  useEffect(() => {
+    const remembered = readGuestName();
+    if (remembered) {
+      setName(remembered);
+      setCarriedOver(true);
+    }
+  }, []);
 
   const field = (name: string) => `${formId}-${name}`;
   const errorFor = (name: string) =>
@@ -44,7 +76,7 @@ export function Rsvp() {
           mobile: data.get("mobile"),
           social: data.get("social"),
           discipline: data.get("discipline"),
-          guestCount: Number(data.get("guestCount") ?? 1),
+          // No guest-count field any more; the route defaults it to 1.
           // PRD §17 — referral/source, for the funnel
           source:
             new URLSearchParams(window.location.search).get("src") ||
@@ -94,7 +126,7 @@ export function Rsvp() {
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Eyebrow className="text-gold">Concierto // RSVP</Eyebrow>
+            <Eyebrow className="text-gold">Le Cercle // Membership</Eyebrow>
 
             {/* The confirmation lands like a stamp */}
             <motion.h2
@@ -103,14 +135,14 @@ export function Rsvp() {
               animate={{ opacity: 1, scale: 1, letterSpacing: "-0.02em" }}
               transition={{ delay: 0.2, duration: 1, ease: [0.22, 1, 0.36, 1] }}
             >
-              {result.duplicate ? "ALREADY IN." : "REQUEST RECEIVED."}
+              {result.duplicate ? "ALREADY IN." : "YOU\u2019RE ON THE LIST."}
             </motion.h2>
 
             <DrawRule className="mx-auto mt-8 max-w-40" delay={0.7} />
 
             <Reveal delay={0.9}>
               <p className="voice-human mt-8 text-lg text-cream-dim">
-                You&rsquo;ll receive confirmation once your spot is secured.
+                We&rsquo;ll be in touch about what&rsquo;s next.
               </p>
               <p className="voice-operational mt-8 text-[0.6rem] text-sage">
                 See you on the roof.
@@ -136,16 +168,16 @@ export function Rsvp() {
           >
             <header className="text-center">
               <Reveal y={-12}>
-                <Eyebrow className="text-gold">Concierto // RSVP</Eyebrow>
+                <Eyebrow className="text-gold">Le Cercle // Membership</Eyebrow>
               </Reveal>
 
-              <h2 className="voice-ceremonial mt-5 text-[14vw] text-cream sm:text-5xl">
-                <RevealWords text="RSVP" delay={0.2} stagger={0.14} />
+              <h2 className="voice-ceremonial mt-5 text-[13vw] text-cream sm:text-5xl">
+                <RevealWords text="JOIN THE CLUB" delay={0.2} stagger={0.14} />
               </h2>
 
               <Reveal delay={0.6}>
                 <p className="voice-operational mt-5 text-[0.6rem] leading-relaxed text-cream-dim">
-                  Complimentary · Creatives only · Strict capacity control
+                  Creatives only · Hear about what&rsquo;s next
                 </p>
               </Reveal>
 
@@ -160,6 +192,9 @@ export function Rsvp() {
                   label="Name"
                   autoComplete="name"
                   required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  note={carriedOver ? "Carried over from the lobby" : undefined}
                   error={errorFor("name")}
                 />
                 <Field
@@ -189,49 +224,31 @@ export function Rsvp() {
                   error={errorFor("social")}
                 />
 
-                <StaggerItem className="grid grid-cols-1 gap-7 sm:grid-cols-[1fr_auto]">
-                  <div className="field-rule space-y-2">
-                    <FieldLabel htmlFor={field("discipline")}>
-                      Discipline
-                    </FieldLabel>
-                    <select
-                      id={field("discipline")}
-                      name="discipline"
-                      required
-                      defaultValue=""
-                      className={inputClasses(Boolean(errorFor("discipline")))}
-                    >
-                      <option value="" disabled>
-                        Select
+                {/* Guest count came out with the RSVP framing — this is a
+                    mailing list, not a door list. The API defaults
+                    guestCount to 1 when it is absent, so the contract and
+                    the guest_count CHECK constraint are both still met. */}
+                <StaggerItem className="field-rule space-y-2">
+                  <FieldLabel htmlFor={field("discipline")}>
+                    Discipline
+                  </FieldLabel>
+                  <select
+                    id={field("discipline")}
+                    name="discipline"
+                    required
+                    defaultValue=""
+                    className={inputClasses(Boolean(errorFor("discipline")))}
+                  >
+                    <option value="" disabled>
+                      Select
+                    </option>
+                    {DISCIPLINES.map((d) => (
+                      <option key={d} value={d} className="bg-forest text-cream">
+                        {d}
                       </option>
-                      {DISCIPLINES.map((d) => (
-                        <option key={d} value={d} className="bg-forest text-cream">
-                          {d}
-                        </option>
-                      ))}
-                    </select>
-                    <FieldError>{errorFor("discipline")}</FieldError>
-                  </div>
-
-                  <div className="field-rule space-y-2">
-                    <FieldLabel htmlFor={field("guests")}>Guests</FieldLabel>
-                    <select
-                      id={field("guests")}
-                      name="guestCount"
-                      defaultValue="1"
-                      className={cn(
-                        inputClasses(Boolean(errorFor("guestCount"))),
-                        "sm:w-24",
-                      )}
-                    >
-                      {[1, 2, 3, 4].map((n) => (
-                        <option key={n} value={n} className="bg-forest text-cream">
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                    <FieldError>{errorFor("guestCount")}</FieldError>
-                  </div>
+                    ))}
+                  </select>
+                  <FieldError>{errorFor("discipline")}</FieldError>
                 </StaggerItem>
               </Stagger>
 
@@ -252,12 +269,12 @@ export function Rsvp() {
 
               <Reveal delay={0.9} className="pt-9">
                 <CampButton type="submit" disabled={sending} className="w-full">
-                  {sending ? "Sending…" : "RSVP"}
+                  {sending ? "Sending…" : "Join the Club"}
                 </CampButton>
                 <p className="voice-operational mt-5 text-center text-[0.55rem] leading-relaxed text-cream-dim/60">
-                  Submitting does not confirm admission.
+                  Day Camp tickets are on Eventbrite.
                   <br />
-                  Guest-list confirmation required.
+                  This is the list for everything after.
                 </p>
               </Reveal>
             </form>
@@ -321,6 +338,7 @@ function Field({
   label,
   optional,
   error,
+  note,
   ...props
 }: React.ComponentProps<"input"> & {
   id: string;
@@ -328,12 +346,15 @@ function Field({
   label: string;
   optional?: boolean;
   error?: string;
+  /** Quiet annotation under the label — e.g. a value we filled in for them. */
+  note?: string;
 }) {
   return (
     <StaggerItem className="field-rule space-y-2">
       <FieldLabel htmlFor={id}>
         {label}
         {optional && <span className="text-cream-dim/45"> — optional</span>}
+        {note && <span className="text-gold/70"> — {note}</span>}
       </FieldLabel>
       <input
         id={id}

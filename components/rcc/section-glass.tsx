@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { useStill } from "./motion";
 import { cn } from "@/lib/utils";
 
 type Placement = "center" | "left" | "right" | "bottom-right" | "top-left";
@@ -39,7 +40,7 @@ export function SectionGlass({
   blur?: number;
   tint?: string;
 }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const ref = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll({
