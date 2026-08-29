@@ -29,4 +29,4 @@ exports/
 # Payment QR — encodes a personal Cash App handle. This repo is public and a
 # QR is just an encoded string, so the artifact stays local. Regenerate with
 # `npm run qr` after setting RCC_PAYMENT_URL in .env.local.
-docs/Assets/rcc-snacks-qr.*
+docs/Assets/rcc-cashapp-qr.*

@@ -29,20 +29,29 @@ const TARGETS = [
     url: process.env.RCC_ARRIVE_URL || "https://rinocrestclub.com/arrive",
   },
   {
-    // On-site only. PRD §12 keeps pricing off the landing page; this is a
-    // table card at the event, not a web page, so there's no conflict.
+    // The snack board. This is the one to print for the grill table.
     //
-    // No fallback on purpose. This repo is public, and a payment handle in
-    // committed source — or in a committed QR, which is just an encoded
-    // string — is an open invitation to impersonation and scam DMs. It comes
-    // from .env.local (git-ignored) or it doesn't get generated. The output
-    // files are git-ignored for the same reason.
+    // Pointing at our own page rather than straight at Cash App is the same
+    // abstraction the arrival QR uses (PRD §27): the board can gain items,
+    // change prices, or move to a different payment processor without
+    // anybody reprinting a card. It also means this artifact is safe to
+    // commit — it encodes a site URL, not a payment handle.
     file: "rcc-snacks-qr",
-    label: "SNACKS / CAMP PASS — on-site payment",
-    // `\$` in .env.local: the escape is there because @next/env expands
-    // .env values and would otherwise eat the $cashtag (see lib/payment.ts).
-    // Plain dotenv does not expand, so it keeps the backslash — strip it here
-    // or the QR encodes a URL nobody can pay.
+    label: "SNACKS — grill table / snack board",
+    url: process.env.RCC_SNACKS_URL || "https://rinocrestclub.com/snacks",
+  },
+  {
+    // Direct-to-Cash-App, as a backup if /snacks is unreachable on the night.
+    //
+    // `\$` in .env.local: the escape is there because @next/env expands .env
+    // values and would otherwise eat the $cashtag (see lib/payment.ts). Plain
+    // dotenv does not expand, so it keeps the backslash — strip it here or
+    // the QR encodes a URL nobody can pay.
+    //
+    // Git-ignored: this repo is public, and a QR is just an encoded string,
+    // so committing it would publish a personal payment handle.
+    file: "rcc-cashapp-qr",
+    label: "CASH APP DIRECT — backup, not for general display",
     url: process.env.RCC_PAYMENT_URL?.replace(/\\\$/g, "$"),
     optional: true,
   },
