@@ -39,7 +39,11 @@ const TARGETS = [
     // files are git-ignored for the same reason.
     file: "rcc-snacks-qr",
     label: "SNACKS / CAMP PASS — on-site payment",
-    url: process.env.RCC_PAYMENT_URL,
+    // `\$` in .env.local: the escape is there because @next/env expands
+    // .env values and would otherwise eat the $cashtag (see lib/payment.ts).
+    // Plain dotenv does not expand, so it keeps the backslash — strip it here
+    // or the QR encodes a URL nobody can pay.
+    url: process.env.RCC_PAYMENT_URL?.replace(/\\\$/g, "$"),
     optional: true,
   },
 ];

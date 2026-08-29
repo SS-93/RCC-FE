@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import AuroraBlur from "@/components/react-bits/aurora-blur";
 import { useOvertureDone } from "@/lib/overture";
@@ -34,12 +35,21 @@ const SKY = [
   { color: "#082d20", blend: 0.45 }, // forest
 ];
 
-export function AuroraBackdrop() {
+/**
+ * `immediate` is for pages with no opening sequence (/snacks, /arrive). The
+ * overture gate never opens there — nothing ever calls markOvertureDone() —
+ * so without this the aurora would simply never mount.
+ */
+export function AuroraBackdrop({ immediate = false }: { immediate?: boolean }) {
   const still = useReducedMotion();
-  // Two jobs: keeps a shader compile off the critical path during the 15.6s
+  // Two jobs: keeps a shader compile off the critical path during the 9.9s
   // overture, and doubles as the client-only guard — R3F's <Canvas> needs a
   // DOM, and this is false on the server and on first paint.
-  const ready = useOvertureDone();
+  const overtureDone = useOvertureDone();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const ready = immediate ? mounted : overtureDone;
 
   if (still || !ready) return null;
 
