@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { EVENT } from "@/lib/event";
 import { Crest } from "./crest";
 import { LetterSwap } from "./letter-swap";
-import { CampLink, Eyebrow } from "./primitives";
+import { CampLink, Eyebrow, campButtonClass } from "./primitives";
 import { SectionGlass } from "./section-glass";
 import {
   DrawRule,
@@ -107,11 +108,36 @@ export function Hero() {
             <DrawRule delay={1.5} />
           </div>
 
+          {/* --- ARRIVE: the day-of door, top of the hierarchy ---------
+              next/link rather than CampLink so this is a client-side
+              navigation. /arrive is static, and a full document reload is
+              the last thing someone standing in a lobby on one bar of LTE
+              needs. */}
+          <Reveal delay={2.0} y={18} className="mt-10">
+            {/* A flex wrapper does the centring: the button face is
+                inline-flex, and mx-auto has no effect on an inline box. */}
+            <div className="flex justify-center">
+              <Link
+                href="/arrive"
+                prefetch
+                className={campButtonClass({
+                  size: "lg",
+                  className: "w-full max-w-sm sm:max-w-md",
+                })}
+              >
+                Arrive
+              </Link>
+            </div>
+            <p className="voice-operational mt-4 text-center text-[0.55rem] text-cream-dim/60">
+              Already here? Let the club know.
+            </p>
+          </Reveal>
+
           {/* --- Primary and secondary CTAs (PRD §5) -------------------- */}
           <Stagger
-            className="mt-9 flex flex-col gap-3 sm:mx-auto sm:w-auto sm:flex-row sm:justify-center"
+            className="mt-8 flex flex-col gap-3 sm:mx-auto sm:w-auto sm:flex-row sm:justify-center"
             stagger={0.16}
-            delay={2.2}
+            delay={2.35}
           >
             <StaggerItem y={16}>
               <CampLink href="#rsvp" className="w-full sm:w-auto">

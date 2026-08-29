@@ -103,7 +103,7 @@ export function JoinRcc() {
               className="frame-double p-7"
             >
               <p className="voice-operational text-center text-[0.55rem] text-gold">
-                Membership // By Alignment
+                Membership // Sur Invitation
               </p>
               <p className="voice-ceremonial mt-4 text-center text-2xl text-cream">
                 JOIN RCC
@@ -151,7 +151,7 @@ export function JoinRcc() {
                   disabled={state.kind === "sending"}
                   className="w-full"
                 >
-                  {state.kind === "sending" ? "Sending…" : "Choose your alignment"}
+                  {state.kind === "sending" ? "Sending…" : "Request an invitation"}
                 </CampButton>
               </form>
 

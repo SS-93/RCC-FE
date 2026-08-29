@@ -10,36 +10,39 @@ const SEEN_KEY = "rcc-intro-seen-001";
 /**
  * PRD §3 + §4 — crest intro into curtain reveal.
  *
- * The PRD's original 2–3s target read as rushed against the crest's
- * detail, so the ceremony runs 15.6s on a first visit. The crest itself is
- * the centrepiece: it emerges out of blur over a full 6.6s, and every other
- * beat is spaced around that. Timeline:
+ * The PRD's original 2–3s target read as rushed against the crest's detail;
+ * 15.6s was too indulgent. The ceremony now runs 9.9s on a first visit.
  *
- *    0.8s  gold perimeter begins drawing
- *    1.4s  outer ring joins it
- *    1.8s  crest begins emerging — 6.6s resolve, sharp at 8.4s
- *    6.2s  "Rhino Crest Club" letters out
- *    7.2s  gold rule draws
- *    8.0s  "Founded 2026"
- *    8.6s  illumination sweep crosses the now-sharp crest
- *   11.2s  crest settles backward
- *   12.4s  curtains part (2.9s travel, clearing at 15.3s)
- *   15.6s  cutoff, then a 0.6s fade
+ * The crest is the centrepiece and keeps a full 6.0s emergence — it is ~61%
+ * of the intro, and the other beats are compressed around it rather than
+ * scaled proportionally, which would have cut it to 4.2s. Timeline:
+ *
+ *   0.5s  gold perimeter begins drawing
+ *   0.9s  outer ring joins it
+ *   1.0s  crest begins emerging — 6.0s resolve, sharp at 7.0s
+ *   4.0s  "Rhino Crest Club" letters out
+ *   4.8s  gold rule draws
+ *   5.4s  "Founded 2026"
+ *   7.0s  illumination sweep crosses the now-sharp crest
+ *   7.6s  crest settles backward
+ *   8.0s  curtains part (1.8s travel, clearing at 9.8s)
+ *   9.9s  cutoff, then a 0.6s fade
  *
  * "Do not make users sit through a cinematic intro every time." Returning
  * visitors get a 3.9s run; reduced-motion users go straight to the hero.
  */
 
 /**
- * Global tempo. Every delay and duration below is multiplied by this via
- * `t`, so the ceremony stays in proportion — beats in the JSX are written
- * as the real second values above at PACE 1.
+ * The span the literal beat values in the JSX are written against. Changing
+ * FULL_SECONDS alone retimes the whole ceremony in proportion — the beats
+ * themselves stay readable as real seconds of the timeline above.
  */
-const PACE = 1;
+const BEAT_SPAN = 9.9;
 
 /** First-visit and returning-visit run lengths, in seconds. */
-const FULL_SECONDS = 15.6;
+const FULL_SECONDS = 9.9;
 const SHORT_SECONDS = 3.9;
+
 export function OpeningSequence() {
   const reduceMotion = useReducedMotion();
   // Starts "playing" so the curtain is server-rendered and is genuinely the
@@ -75,11 +78,11 @@ export function OpeningSequence() {
 
   // One knob scales the whole timeline. Returning visitors run the same
   // choreography compressed to SHORT_SECONDS, so nothing gets clipped.
-  const t = (abbreviated ? SHORT_SECONDS / FULL_SECONDS : 1) * PACE;
+  const t = (abbreviated ? SHORT_SECONDS : FULL_SECONDS) / BEAT_SPAN;
 
   useEffect(() => {
     if (phase !== "playing") return;
-    const total = (abbreviated ? SHORT_SECONDS : FULL_SECONDS) * PACE * 1000;
+    const total = (abbreviated ? SHORT_SECONDS : FULL_SECONDS) * 1000;
     const timer = window.setTimeout(() => setPhase("done"), total);
     return () => window.clearTimeout(timer);
   }, [phase, abbreviated]);
@@ -124,8 +127,8 @@ export function OpeningSequence() {
               initial={{ x: 0 }}
               animate={{ x: side === "left" ? "-100%" : "100%" }}
               transition={{
-                delay: 12.4 * t,
-                duration: 2.9 * t,
+                delay: 8.0 * t,
+                duration: 1.8 * t,
                 ease: [0.65, 0, 0.35, 1],
               }}
             >
@@ -147,7 +150,7 @@ export function OpeningSequence() {
                   opacity: [0.25, 1, 0.4],
                   backgroundColor: ["#b8863255", "#d9a94e", "#b8863255"],
                 }}
-                transition={{ delay: 11.8 * t, duration: 1.6 * t }}
+                transition={{ delay: 7.4 * t, duration: 1.1 * t }}
               />
             </motion.div>
           ))}
@@ -158,20 +161,20 @@ export function OpeningSequence() {
             initial={{ scale: 1 }}
             animate={{ scale: 0.9 }}
             transition={{
-              delay: 11.2 * t,
-              duration: 2.0 * t,
+              delay: 7.6 * t,
+              duration: 1.3 * t,
               ease: [0.22, 1, 0.36, 1],
             }}
           >
             <div className="relative w-44 sm:w-56">
-              {/* 0.8s — the perimeter arrives first, alone */}
+              {/* 0.5s — the perimeter arrives first, alone */}
               <motion.span
                 className="absolute inset-0 rounded-full border border-gold"
                 initial={{ opacity: 0, scale: 1.2 }}
                 animate={{ opacity: [0, 0.9, 0.35], scale: 1 }}
                 transition={{
-                  delay: 0.8 * t,
-                  duration: 2.4 * t,
+                  delay: 0.5 * t,
+                  duration: 1.6 * t,
                   ease: [0.22, 1, 0.36, 1],
                 }}
               />
@@ -180,34 +183,34 @@ export function OpeningSequence() {
                 className="absolute -inset-5 rounded-full border border-gold/30"
                 initial={{ opacity: 0, scale: 1.1 }}
                 animate={{ opacity: [0, 0.6, 0.2], scale: 1 }}
-                transition={{ delay: 1.4 * t, duration: 2.8 * t }}
+                transition={{ delay: 0.9 * t, duration: 1.9 * t }}
               />
 
-              {/* 1.8s — the crest emerges. This is the centrepiece: a 6.6s
-                  resolve out of 14px of blur, sharp at 8.4s.
+              {/* 1.0s — the crest emerges. This is the centrepiece: a 6.0s
+                  resolve out of 14px of blur, sharp at 7.0s.
 
                   Deliberately NOT the house ease-out-expo used elsewhere —
-                  over 6.6s that curve dumps almost all the change into the
-                  first second and then holds a nearly-sharp crest for five
-                  more, which reads as a stall rather than an emergence. This
+                  over 6.0s that curve dumps almost all the change into the
+                  first second and then holds a nearly-sharp crest for the
+                  rest, which reads as a stall rather than an emergence. This
                   gentle S-curve keeps the crest visibly arriving throughout. */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.9, filter: "blur(14px)" }}
                 animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
                 transition={{
-                  delay: 1.8 * t,
-                  duration: 6.6 * t,
+                  delay: 1.0 * t,
+                  duration: 6.0 * t,
                   ease: [0.4, 0.05, 0.25, 1],
                 }}
               >
-                {/* 8.6s illumination pass — after the crest is fully sharp,
+                {/* 7.0s illumination pass — after the crest is fully sharp,
                     so the sweep has detail to travel across */}
                 <Crest
                   sweep
                   priority
                   size={256}
-                  sweepDelay={`${8.6 * t}s`}
-                  sweepDuration={`${2.4 * t}s`}
+                  sweepDelay={`${7.0 * t}s`}
+                  sweepDuration={`${1.4 * t}s`}
                 />
               </motion.div>
             </div>
@@ -219,8 +222,8 @@ export function OpeningSequence() {
                 initial={{ opacity: 0, y: 14, letterSpacing: "0.02em" }}
                 animate={{ opacity: 1, y: 0, letterSpacing: "0.32em" }}
                 transition={{
-                  delay: 6.2 * t,
-                  duration: 2.2 * t,
+                  delay: 4.0 * t,
+                  duration: 1.5 * t,
                   ease: [0.22, 1, 0.36, 1],
                 }}
               >
@@ -231,14 +234,14 @@ export function OpeningSequence() {
                 className="mx-auto mt-4 block h-px w-full max-w-[11rem] bg-gradient-to-r from-transparent via-gold to-transparent"
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: 1 }}
-                transition={{ delay: 7.2 * t, duration: 1.8 * t }}
+                transition={{ delay: 4.8 * t, duration: 1.2 * t }}
               />
 
               <motion.p
                 className="voice-operational mt-4 text-[0.6rem] text-gold sm:text-[0.65rem]"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 8.0 * t, duration: 1.6 * t }}
+                transition={{ delay: 5.4 * t, duration: 1.1 * t }}
               >
                 Founded 2026
               </motion.p>
@@ -250,7 +253,7 @@ export function OpeningSequence() {
             className="voice-operational absolute bottom-8 left-6 text-[0.55rem] text-cream/30 sm:left-10"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 3.2 * t, duration: 1.2 * t }}
+            transition={{ delay: 2.0 * t, duration: 0.9 * t }}
           >
             Briefing // 001
           </motion.p>
@@ -262,7 +265,7 @@ export function OpeningSequence() {
             className="voice-operational absolute right-6 bottom-8 text-[0.6rem] text-cream/45 transition-colors hover:text-cream focus-visible:text-cream focus-visible:outline-none sm:right-10"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 1.6 * t, duration: 0.8 * t }}
+            transition={{ delay: 1.0 * t, duration: 0.6 * t }}
           >
             Skip →
           </motion.button>

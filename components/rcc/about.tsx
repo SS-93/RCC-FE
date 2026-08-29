@@ -27,21 +27,11 @@ export function About() {
 
         <DrawRule className="mx-auto mt-10 max-w-32" delay={0.35} />
 
-        <Reveal delay={0.5}>
-          <p className="voice-human mt-10 text-xl leading-relaxed text-cream-dim sm:text-2xl">
-            Rhino Crest Club is a creative social club built around music,
-            design, technology, culture and shared experiences.
-          </p>
-        </Reveal>
-
-        <Reveal delay={0.75}>
-          <p className="voice-human mt-8 text-lg text-cream-dim">
-            We create spaces where people don&rsquo;t just attend&mdash;
-          </p>
-        </Reveal>
-
-        <p className="voice-ceremonial mt-3 text-3xl text-cream sm:text-4xl">
-          <RevealWords text="THEY CONTRIBUTE." delay={0.9} stagger={0.14} />
+        {/* One statement, nothing else. The mission paragraph and the
+            "they contribute" beat both came out — mystery is the asset
+            (PRD §11) and the crest below carries the rest. */}
+        <p className="voice-ceremonial mt-12 text-4xl text-cream sm:text-5xl">
+          <RevealWords text="JOIN THE CLUB." delay={0.5} stagger={0.14} />
         </p>
 
         <Reveal delay={1.1} y={20}>
@@ -56,9 +46,9 @@ export function About() {
 
         <Reveal delay={1.3}>
           <p className="voice-operational mt-16 text-[0.6rem] leading-loose text-cream">
-            The infrastructure is ready.
+            The club is open.
             <br />
-            <span className="text-gold">Choose your alignment.</span>
+            <span className="text-gold">Le Cercle.</span>
           </p>
         </Reveal>
 
