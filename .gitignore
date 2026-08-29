@@ -1,0 +1,27 @@
+node_modules/
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# env — the React Bits license key lives here, never commit it
+.env
+.env.local
+.env*.local
+
+.DS_Store
+*.pem
+npm-debug.log*
+.vercel
+
+# local event store (RSVPs + playlist queue)
+.data/
+
+# The React Bits license key is duplicated here in plaintext. The canonical
+# copy lives in .env.local (already ignored above); this file is redundant and
+# safe to delete. Ignored so `git add .` can't push it to a public repo.
+docs/Assets/RCCDEV.md
+
+# Guest exports contain personal data
+exports/
