@@ -7,7 +7,7 @@ const sharp = require("sharp");
 const jsQR = require("jsqr").default ?? require("jsqr");
 const QRCode = require("qrcode");
 
-const EXPECTED = process.env.RCC_ARRIVE_URL || "https://rccclub.com/arrive";
+const EXPECTED = process.env.RCC_ARRIVE_URL || "https://rinocrestclub.com/arrive";
 
 (async () => {
   const svg = await QRCode.toString(EXPECTED, {

@@ -10,7 +10,8 @@
     "verify:arrive": "node scripts/verify-arrive.js",
     "verify:qr": "node scripts/verify-qr.js",
     "verify:data": "node scripts/verify-data.js",
-    "export:contacts": "node scripts/export-contacts.js"
+    "export:contacts": "node scripts/export-contacts.js",
+    "qr": "node scripts/qr-asset.js"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",

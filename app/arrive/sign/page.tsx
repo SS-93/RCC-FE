@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const ARRIVE_URL = process.env.RCC_ARRIVE_URL ?? "https://rccclub.com/arrive";
+const ARRIVE_URL = process.env.RCC_ARRIVE_URL ?? "https://rinocrestclub.com/arrive";
 
 export default async function SignPage() {
   const phone = arrivalPhone();

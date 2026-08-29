@@ -11,7 +11,7 @@
 ```
 scan QR at lobby door
         ↓
-rccclub.com/arrive          ← static HTML, no server, no database
+rinocrestclub.com/arrive          ← static HTML, no server, no database
         ↓
 "YOU'RE IN THE RIGHT PLACE."
         ↓
@@ -74,7 +74,7 @@ Untouched and still inert: `app/api/arrival/route.ts`, `lib/arrival/service.ts`,
 
 ```bash
 RCC_ARRIVAL_PHONE=+17206238070          # the club line
-RCC_ARRIVE_URL=https://rccclub.com/arrive  # what the QR encodes
+RCC_ARRIVE_URL=https://rinocrestclub.com/arrive  # what the QR encodes
 ```
 
 Both are in `.env.local`; `.env.example` documents the full set.
@@ -131,7 +131,7 @@ console errors: none
 ```
 
 `verify:qr` renders the sign's QR to pixels and decodes it back, at 720 /
-400 / 240 / 160 px — all four read `https://rccclub.com/arrive`. A QR that
+400 / 240 / 160 px — all four read `https://rinocrestclub.com/arrive`. A QR that
 encodes the wrong thing is not something you can eyeball.
 
 Fit across viewports, content vs. available height:
@@ -144,7 +144,7 @@ Fit across viewports, content vs. available height:
 
 ## 7. Still to do by hand — do not skip
 
-1. **Deploy** and confirm `https://rccclub.com/arrive` serves over HTTPS.
+1. **Deploy** and confirm `https://rinocrestclub.com/arrive` serves over HTTPS.
    Set `RCC_ARRIVAL_PHONE` in the Vercel project *before* the build.
 2. **Verify the `sms:` body on a real iPhone and a real Android.** The
    `?&body=` form in `smsHref()` is the cross-platform one, but emulators

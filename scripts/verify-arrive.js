@@ -80,7 +80,7 @@ const { chromium, devices } = require("playwright");
   await sign.goto("http://localhost:3111/arrive/sign", { waitUntil: "load" });
   await sign.waitForTimeout(800);
   const qrCount = await sign.locator(".sign-qr svg").count();
-  const urlText = await sign.getByText("rccclub.com/arrive").first().isVisible();
+  const urlText = await sign.getByText("rinocrestclub.com/arrive").first().isVisible();
   console.log("sign QR svg count:", qrCount, "| URL printed:", urlText);
   if (qrCount !== 1) fails.push("sign QR missing");
   if (!urlText) fails.push("sign URL text missing (PRD §29)");

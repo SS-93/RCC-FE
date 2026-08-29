@@ -3,7 +3,7 @@
 **Saturday, August 29, 2026 · 3:00–9:00 PM · 3463 Walnut St., Rooftop Deck**
 ~75 confirmed, plus +1s, performers and walk-ins.
 
-Arrival line: **(720) 623-8070** · Guest page: **rccclub.com/arrive**
+Arrival line: **(720) 623-8070** · Guest page: **rinocrestclub.com/arrive**
 
 ---
 
@@ -23,7 +23,7 @@ the failure mode to design the evening around.
 
 ## Before doors (do today)
 
-- [ ] `rccclub.com/arrive` loads over HTTPS on a phone on **cellular, Wi-Fi off**
+- [ ] `rinocrestclub.com/arrive` loads over HTTPS on a phone on **cellular, Wi-Fi off**
 - [ ] Tap `TEXT "I'M HERE"` on an **iPhone** → Messages opens, number *and*
       body prefilled
 - [ ] Tap it on an **Android** → same
@@ -86,7 +86,7 @@ Give us 5 — we're mid-escort. Stay by the elevator, you're next.
 
 | Symptom | Do this |
 |---|---|
-| Guest says the QR won't scan | Tell them to type `rccclub.com/arrive`. It's printed on the sign. |
+| Guest says the QR won't scan | Tell them to type `rinocrestclub.com/arrive`. It's printed on the sign. |
 | Page won't load | Have them call **(720) 623-8070**. |
 | Text arrives with no message body | Fine — a bare text still means "I'm here". Reply and dispatch. |
 | Guest called instead of texting | Fine. Answer it. Dispatch a runner. |
