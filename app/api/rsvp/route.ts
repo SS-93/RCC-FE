@@ -54,9 +54,11 @@ export async function POST(request: Request) {
   if (social.length > 60) return bad("That handle is too long.", "social");
 
   // One request per email — a second submit shouldn't create a duplicate
-  // entry on the door list.
-  const existing = await store.listRsvps();
-  if (existing.some((r) => r.email === email)) {
+  // entry on the door list. This is a courtesy check for the common case;
+  // the unique index is what actually holds under concurrent submits, and
+  // createRsvp returns the existing row if two race past this point.
+  const existing = await store.findRsvpByEmail(email);
+  if (existing) {
     return NextResponse.json({
       ok: true,
       status: "REQUESTED",

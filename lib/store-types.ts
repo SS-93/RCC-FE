@@ -45,6 +45,8 @@ export type Member = {
 export interface EventStore {
   listRsvps(): Promise<Rsvp[]>;
   createRsvp(input: Omit<Rsvp, "id" | "status" | "createdAt">): Promise<Rsvp>;
+  /** Targeted lookup, so duplicate detection doesn't read the whole table. */
+  findRsvpByEmail(email: string): Promise<Rsvp | null>;
   listTracks(): Promise<Track[]>;
   createTrack(input: Omit<Track, "id" | "createdAt">): Promise<Track>;
   hasTrack(spotifyId: string): Promise<boolean>;

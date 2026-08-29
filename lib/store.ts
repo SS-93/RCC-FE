@@ -81,6 +81,11 @@ export const fileStore: EventStore = {
     });
   },
 
+  async findRsvpByEmail(email) {
+    const key = email.trim().toLowerCase();
+    return (await read()).rsvps.find((r) => r.email.toLowerCase() === key) ?? null;
+  },
+
   async listTracks() {
     return (await read()).tracks;
   },

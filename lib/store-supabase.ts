@@ -39,6 +39,18 @@ const toRsvp = (r: RsvpRow): Rsvp => ({
   createdAt: r.created_at,
 });
 
+/**
+ * Escapes LIKE metacharacters so a user-supplied value is matched literally.
+ *
+ * Without this, a `submittedBy` of "%" turns into a wildcard: the file store
+ * compares exactly and returns 0, while Supabase matches every row and tells
+ * that guest "one track each" having submitted nothing. Dev and production
+ * disagreeing is worse than either behaviour on its own.
+ */
+function likeLiteral(value: string): string {
+  return value.replace(/[\\%_]/g, (m) => `\\${m}`);
+}
+
 export const supabaseStore: EventStore = {
   async listRsvps() {
     const { data, error } = await supabase()
@@ -67,8 +79,31 @@ export const supabaseStore: EventStore = {
       })
       .select()
       .single();
-    if (error) throw error;
+    // 23505 = unique_violation on rsvps_email_key. The route pre-checks for a
+    // duplicate, but two simultaneous submits race past that check; the
+    // constraint is what actually holds. Surface it as the duplicate path
+    // rather than an unhandled 500.
+    if (error) {
+      if (error.code === "23505") {
+        const existing = await this.findRsvpByEmail(input.email);
+        if (existing) return existing;
+      }
+      throw error;
+    }
     return toRsvp(data as RsvpRow);
+  },
+
+  async findRsvpByEmail(email) {
+    // Targeted lookup against rsvps_email_key — the previous approach read
+    // every row and filtered in JS, pulling the whole guest list's PII into
+    // memory on each submit.
+    const { data, error } = await supabase()
+      .from("rsvps")
+      .select("*")
+      .eq("email", email.trim().toLowerCase())
+      .maybeSingle();
+    if (error) throw error;
+    return data ? toRsvp(data as RsvpRow) : null;
   },
 
   async listTracks() {
@@ -136,7 +171,7 @@ export const supabaseStore: EventStore = {
     const { count, error } = await supabase()
       .from("tracks")
       .select("id", { count: "exact", head: true })
-      .ilike("submitted_by", submittedBy.trim());
+      .ilike("submitted_by", likeLiteral(submittedBy.trim()));
     if (error) throw error;
     return count ?? 0;
   },
@@ -147,7 +182,18 @@ export const supabaseStore: EventStore = {
       .insert({ name: input.name, email: input.email, note: input.note ?? null })
       .select()
       .single();
-    if (error) throw error;
+    if (error) {
+      // Same race as createRsvp, against members_email_key.
+      if (error.code === "23505") {
+        const { data: existing } = await supabase()
+          .from("members").select("*").eq("email", input.email.trim().toLowerCase()).maybeSingle();
+        if (existing) {
+          const e = existing as Record<string, string>;
+          return { id: e.id, name: e.name, email: e.email, note: e.note ?? undefined, createdAt: e.created_at } as Member;
+        }
+      }
+      throw error;
+    }
     const m = data as Record<string, string>;
     return {
       id: m.id,
@@ -162,7 +208,7 @@ export const supabaseStore: EventStore = {
     const { count, error } = await supabase()
       .from("members")
       .select("id", { count: "exact", head: true })
-      .ilike("email", email.trim());
+      .ilike("email", likeLiteral(email.trim()));
     if (error) throw error;
     return (count ?? 0) > 0;
   },

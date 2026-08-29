@@ -23,7 +23,11 @@ create table if not exists public.rsvps (
   social       text,
   discipline   text        not null,
   guest_count  integer     not null default 1 check (guest_count between 1 and 4),
-  status       text        not null default 'REQUESTED',
+  -- Mirrors RSVP_STATES in lib/event.ts. Without this the lifecycle is
+  -- enforced only in TypeScript, and anything writing from outside this app
+  -- (SQL editor, Concierto, an import) can invent a status silently.
+  status       text        not null default 'REQUESTED'
+    check (status in ('REQUESTED','APPROVED','CONFIRMED','CHECKED-IN','WAITLIST','DECLINED')),
   source       text,
   created_at   timestamptz not null default now()
 );
