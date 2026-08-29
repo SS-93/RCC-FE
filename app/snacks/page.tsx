@@ -38,24 +38,19 @@ export const metadata: Metadata = {
 };
 
 export default async function SnacksPage() {
+  // Always a usable URL — falls back to the named constant in lib/payment.ts
+  // so the board cannot ship with a dead payment button.
   const pay = paymentUrl();
 
-  let qrSvg: string | null = null;
-  if (pay) {
-    qrSvg = await QRCode.toString(pay, {
-      type: "svg",
-      errorCorrectionLevel: "M",
-      margin: 1,
-      width: 480,
-      // Forest on cream: house palette, and enough contrast to scan in direct
-      // daylight, which is where this gets used.
-      color: { dark: "#082d20", light: "#e9d7b2" },
-    });
-  } else {
-    console.warn(
-      "[SNACKS] No usable RCC_PAYMENT_URL — the board renders a configuration warning instead of a payment path.",
-    );
-  }
+  const qrSvg = await QRCode.toString(pay, {
+    type: "svg",
+    errorCorrectionLevel: "M",
+    margin: 1,
+    width: 480,
+    // Forest on cream: house palette, and enough contrast to scan in direct
+    // daylight, which is where this gets used.
+    color: { dark: "#082d20", light: "#e9d7b2" },
+  });
 
   return (
     <>
@@ -194,25 +189,7 @@ function Board({ title, items }: { title: string; items: SnackItem[] }) {
   );
 }
 
-function Payment({ pay, qrSvg }: { pay: string | null; qrSvg: string | null }) {
-  if (!pay) {
-    // Loud on purpose. A silently missing payment path is a guest standing at
-    // a grill with no way to pay.
-    return (
-      <div className="flex flex-col items-center">
-        <p className="voice-operational text-[0.55rem] text-gold">Pay</p>
-        <p
-          role="alert"
-          className="voice-operational mt-6 border border-mustard px-5 py-4 text-center text-[0.6rem] leading-loose text-mustard"
-        >
-          Payment link not configured.
-          <br />
-          Set RCC_PAYMENT_URL and redeploy.
-        </p>
-      </div>
-    );
-  }
-
+function Payment({ pay, qrSvg }: { pay: string; qrSvg: string }) {
   return (
     <div className="flex flex-col items-center md:sticky md:top-10">
       <p className="voice-operational text-[0.55rem] text-gold">
@@ -239,12 +216,10 @@ function Payment({ pay, qrSvg }: { pay: string | null; qrSvg: string | null }) {
         Or scan from another device
       </p>
 
-      {qrSvg && (
-        <div
-          className="mt-4 w-40 bg-cream p-3 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full sm:w-44"
-          dangerouslySetInnerHTML={{ __html: qrSvg }}
-        />
-      )}
+      <div
+        className="mt-4 w-40 bg-cream p-3 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full sm:w-44"
+        dangerouslySetInnerHTML={{ __html: qrSvg }}
+      />
 
       <p className="voice-operational mt-8 max-w-[15rem] text-center text-[0.55rem] leading-loose text-cream">
         Send the price shown on the board.

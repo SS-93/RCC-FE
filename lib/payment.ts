@@ -26,20 +26,39 @@
 const CASHTAG = /^https:\/\/cash\.app\/%24[A-Za-z0-9_-]{1,20}$|^https:\/\/cash\.app\/\$[A-Za-z0-9_-]{1,20}$/;
 
 /**
- * Returns the payment URL, or null when it is missing or was mangled.
+ * The club's payment destination, as a named constant.
  *
- * Never throws: a broken payment link must degrade to a visible message on
- * the board, not a 500 on a page somebody is holding at a grill.
+ * Same reasoning as FALLBACK_ARRIVAL_PHONE in lib/arrival/link.ts: an unset
+ * production env var is a page that loads perfectly with a dead button, and
+ * for something a guest uses while standing at a grill that is the failure
+ * that matters. One named constant means the board works on any deploy.
+ *
+ * This is not a secret — it is a public payment handle, printed on a table
+ * card and typed by strangers. RCC_PAYMENT_URL still overrides it, so the
+ * destination can change without touching code.
  */
-export function paymentUrl(): string | null {
+export const FALLBACK_PAYMENT_URL = "https://cash.app/$SesughSolomon";
+
+/**
+ * Returns the payment URL. Always a usable value.
+ *
+ * A set-but-mangled env var falls through to the constant rather than
+ * disabling payment: the `$cashtag` expansion problem above is silent and
+ * easy to reintroduce (`vercel env pull` rewrites .env.local unescaped), and
+ * the right response to it is a working board, not a warning.
+ */
+export function paymentUrl(): string {
   const raw = process.env.RCC_PAYMENT_URL?.trim();
-  if (!raw) return null;
+  if (!raw) return FALLBACK_PAYMENT_URL;
 
   // `\$` survives plain dotenv as a literal backslash; drop it.
   const normalised = raw.replace(/\\\$/g, "$");
+  if (CASHTAG.test(normalised)) return normalised;
 
-  if (!CASHTAG.test(normalised)) return null;
-  return normalised;
+  console.warn(
+    `[PAYMENT] RCC_PAYMENT_URL is set but not a valid cash.app URL (likely $cashtag expansion) — using ${FALLBACK_PAYMENT_URL}`,
+  );
+  return FALLBACK_PAYMENT_URL;
 }
 
 /** "$rhinocrest" — shown as text so payment is possible without the QR. */
